@@ -10,13 +10,13 @@
             overflow: hidden;
         }
 
-        .sun,
-        .earth {
+        .sun_div,
+        .earth_div {
             position: absolute;
             border-radius: 50%;
         }
 
-        .sun {
+        .sun_div {
             background-color: yellow;
             left: 50%;
             top: 50%;
@@ -26,20 +26,21 @@
 </head>
 
 <body>
-    <h4 id="rotationCounter">Rotations on Axis (Human Day):: 0</h4>
-    <h4 id="angle_display"></h4>
+    <h4 id="orbitCounter">Orbits Completed: 0</h4>
+    <h4 id="rotationCounter">Sidereal Days (Axial Rotations): 0</h4>
+    <h4 id="solarDayCounter">Solar Days: 0</h4>
 
-    <div class="sun"></div>
-    <div class="earth">
+    <div class="sun_div"></div>
+    <div class="earth_div">
         <svg id= "earth_svg" width="80" height="80" viewBox="0 0 100 100">
             <defs>
-                <linearGradient id="myGradient" gradientTransform="rotate(0)">
-                    <stop offset="50%" stop-color="darkblue" />
-                    <stop offset="50%" stop-color="lightgreen" />
+                <linearGradient id="myGradient" x1="0" y1="50" x2="100" y2="50" gradientUnits="userSpaceOnUse">
+                    <stop offset="50%" stop-color="royalblue" />
+                    <stop offset="50%" stop-color="#050518" />
                 </linearGradient>
             </defs>
-            <circle id="earth_circle" cx="40" cy="40" r="20" fill="url('#myGradient')" />
-            <line id="earth_line" x1="5" y1="5" x2="5" y2="15" stroke="black" stroke-width=".3" />
+            <circle id="earth_svg_circle" cx="40" cy="40" r="20" fill="url('#myGradient')" />
+            <line id="earth_svg_line" x1="5" y1="5" x2="5" y2="15" stroke="black" stroke-width=".3" />
         </svg>
     </div>
     <script src="script.js"></script>
