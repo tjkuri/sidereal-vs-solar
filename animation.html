@@ -2,12 +2,27 @@
 <html>
 
 <head>
-    <title>Simple Solar System</title>
+    <title>Sidereal vs Solar Day</title>
     <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
         body {
-            background-color: grey;
-            margin: 0;
+            background-color: #000;
             overflow: hidden;
+        }
+
+        #starfield {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+        }
+
+        #orbital-path {
+            position: absolute;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            pointer-events: none;
         }
 
         .sun_div,
@@ -17,32 +32,165 @@
         }
 
         .sun_div {
-            background-color: yellow;
+            background: radial-gradient(circle, #fff9a0 0%, #ffe500 40%, #ff9500 100%);
+            box-shadow:
+                0 0 20px 10px rgba(255, 220, 0, 0.6),
+                0 0 60px 20px rgba(255, 140, 0, 0.4),
+                0 0 120px 40px rgba(255, 80, 0, 0.2);
             left: 50%;
             top: 50%;
             transform: translate(-50%, -50%);
         }
+
+        #hud {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 14px 18px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            color: #e0e0e0;
+            z-index: 10;
+            min-width: 250px;
+        }
+
+        .hud-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 8px;
+        }
+
+        .hud-row:last-child { margin-bottom: 0; }
+
+        .hud-label {
+            color: rgba(255, 255, 255, 0.4);
+            font-size: 11px;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+        }
+
+        .hud-value {
+            color: #f0f0c0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hud-value.flash {
+            color: #ffd700;
+        }
+
+        .hud-divider {
+            border: none;
+            border-top: 1px solid rgba(255,255,255,0.08);
+            margin: 8px 0;
+        }
+
+        #leap-bar-track {
+            width: 100px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        #leap-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4fc3f7, #81d4fa);
+            border-radius: 3px;
+            width: 0%;
+        }
+
+        #controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 10px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            color: #e0e0e0;
+            z-index: 10;
+        }
+
+        #pause-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #e0e0e0;
+            border-radius: 6px;
+            padding: 4px 14px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12px;
+        }
+
+        #pause-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+        .ctrl-label { color: rgba(255, 255, 255, 0.4); }
+
+        #speed-slider { accent-color: #4fc3f7; width: 100px; }
+
+        #speed-value { min-width: 32px; }
     </style>
 </head>
 
 <body>
-    <h4 id="orbitCounter">Orbits Completed: 0</h4>
-    <h4 id="rotationCounter">Sidereal Days (Axial Rotations): 0</h4>
-    <h4 id="solarDayCounter">Solar Days: 0</h4>
+    <canvas id="starfield"></canvas>
 
+    <div id="hud">
+        <div class="hud-row">
+            <span class="hud-label">Orbits</span>
+            <span class="hud-value" id="orbitCounter">0.000</span>
+        </div>
+        <hr class="hud-divider">
+        <div class="hud-row">
+            <span class="hud-label">Sidereal days</span>
+            <span class="hud-value" id="rotationCounter">0.00</span>
+        </div>
+        <div class="hud-row">
+            <span class="hud-label">Solar days</span>
+            <span class="hud-value" id="solarDayCounter">0.00</span>
+        </div>
+        <hr class="hud-divider">
+        <div class="hud-row">
+            <span class="hud-label">Leap day</span>
+            <div id="leap-bar-track"><div id="leap-bar-fill"></div></div>
+            <span class="hud-value" id="leapFraction">0.00</span>
+        </div>
+    </div>
+
+    <div id="orbital-path"></div>
     <div class="sun_div"></div>
     <div class="earth_div">
-        <svg id= "earth_svg" width="80" height="80" viewBox="0 0 100 100">
+        <svg id="earth_svg" viewBox="0 0 100 100">
             <defs>
                 <linearGradient id="myGradient" x1="0" y1="50" x2="100" y2="50" gradientUnits="userSpaceOnUse">
                     <stop offset="50%" stop-color="royalblue" />
                     <stop offset="50%" stop-color="#050518" />
                 </linearGradient>
             </defs>
-            <circle id="earth_svg_circle" cx="40" cy="40" r="20" fill="url('#myGradient')" />
-            <line id="earth_svg_line" x1="5" y1="5" x2="5" y2="15" stroke="black" stroke-width=".3" />
+            <circle id="earth_svg_circle" cx="50" cy="50" r="35" fill="url('#myGradient')" stroke="rgba(130, 160, 230, 0.35)" stroke-width="1.5" />
+            <line id="earth_svg_line" stroke="white" stroke-width="2" stroke-linecap="round" />
+            <line id="earth_rotation_indicator" x1="50" y1="50" x2="50" y2="83" stroke="rgba(255,255,255,0.55)" stroke-width="1.5" stroke-linecap="round" />
         </svg>
     </div>
+
+    <div id="controls">
+        <button id="pause-btn">Pause</button>
+        <span class="ctrl-label">Speed</span>
+        <input type="range" id="speed-slider" min="0.5" max="10" step="0.5" value="1">
+        <span id="speed-value">1.0×</span>
+    </div>
+
     <script src="script.js"></script>
 </body>
 
